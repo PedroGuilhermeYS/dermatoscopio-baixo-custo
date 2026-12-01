@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Dermatoscópio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%235a2d91' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%235a2d91'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Dermatoscópio</h1>
+    <p id="conexao" class="conexao" role="status" data-estado="espera">Conectando…</p>
+  </header>
+
+  <main class="grade">
+    <section class="ao-vivo" aria-label="Câmera ao vivo">
+      <div class="palco">
+        <canvas id="video" width="800" height="600" role="img" aria-label="Imagem ao vivo da câmera"></canvas>
+        <div id="aviso" class="aviso">
+          <p id="aviso-titulo" class="aviso-titulo">Aguardando o dermatoscópio</p>
+          <div id="aviso-ajuda">
+            <ol>
+              <li>Ligue o dermatoscópio na energia.</li>
+              <li>No primeiro uso, conecte o celular à rede <b>Dermatoscopio-Config</b> (senha <b>dermato123</b>).</li>
+              <li>Abra <b>192.168.4.1</b>, toque em <b>Configure WiFi</b>, escolha a rede da casa (2,4&nbsp;GHz) e salve.</li>
+              <li>Volte o celular para a rede da casa e reabra esta página.</li>
+            </ol>
+          </div>
+        </div>
+        <p id="etiqueta-vivo" class="etiqueta-vivo" hidden>Ao vivo</p>
+      </div>
+      <dl class="medidas">
+        <div><dt>Vídeo</dt><dd id="m-fps">–</dd></div>
+        <div><dt>Sinal Wi-Fi</dt><dd id="m-sinal">–</dd></div>
+        <div><dt>Imagem</dt><dd id="m-tamanho">–</dd></div>
+      </dl>
+    </section>
+
+    <section class="painel" aria-label="Captura e resultado">
+      <div class="cartao">
+        <h2 id="captura-titulo">Captura</h2>
+        <p id="captura-texto" class="suave">Encoste na pele, ajuste o foco e inicie.</p>
+        <ol id="quadros" class="quadros"></ol>
+        <p id="erro" class="erro" role="alert" hidden></p>
+        <div class="acao"><button id="capturar" class="botao" disabled>Iniciar captura</button></div>
+      </div>
+
+      <div class="cartao" id="cartao-resultado" aria-live="polite">
+        <h2>Resultado da IA</h2>
+        <div id="resultado"><p class="suave">Aparece aqui depois da captura.</p></div>
+        <p class="ressalva">Protótipo acadêmico (TCC). Não é diagnóstico e não substitui a avaliação de um dermatologista.</p>
+      </div>
+
+      <details class="cartao celular">
+        <summary>Abrir no celular</summary>
+        <img src="/api/qr.svg" alt="QR Code com o endereço deste site" width="180" height="180" loading="lazy">
+        <p class="suave">Com o celular na mesma rede, aponte a câmera para o código ou digite <b id="endereco"></b></p>
+      </details>
+    </section>
+
+    <section class="historico" aria-label="Histórico">
+      <h2>Capturas anteriores</h2>
+      <ul id="lista"></ul>
+      <p id="lista-vazia" class="suave">Nenhuma captura ainda.</p>
+    </section>
+  </main>
+
+  <dialog id="foto" aria-label="Foto ampliada">
+    <img id="foto-img" alt="">
+    <form method="dialog"><button class="botao secundario">Fechar</button></form>
+  </dialog>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

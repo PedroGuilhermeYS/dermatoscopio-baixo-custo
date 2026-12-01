@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+
+# Fotos de pele e resultados: nunca vao para o GitHub
+servidor/dados/
+
+# Pesos da IA
+servidor/ia/pesos/*
+!servidor/ia/pesos/.gitkeep
+*.pt
+*.onnx
+*.tflite
+
+# Segredos
+.env
+
+# Arduino
+build/
+
+# Sistema
+.DS_Store
+Thumbs.db
