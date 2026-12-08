@@ -44,12 +44,22 @@ Projeto de TCC: dermatoscópio impresso em 3D com **ESP32-CAM** (ESP32-CAM-V2.0 
 | Servidor, site e simulador do ESP32 | Testados de ponta a ponta |
 | Cadastro, login, ficha, parecer e laudo | Testados (automáticos e no navegador com o simulador) |
 | Firmware do ESP32 | Escrito; **ainda não compilado nem testado na placa** |
-| IA | Instalada: ConvNeXt-T de 7 classes com pesos por classe (pasta IA-Final do TCC), em [servidor/ia/modelo.py](servidor/ia/modelo.py). Os pesos (`model.onnx` e 3 JSON) ficam em `servidor/ia/pesos/`, fora do Git. **Ainda não avaliada com imagens do ESP32** |
+| IA | Instalada: ConvNeXt-T de 7 classes com pesos por classe, em [servidor/ia/modelo.py](servidor/ia/modelo.py). Os 3 JSON estão em `servidor/ia/pesos/`; o `model.onnx` (111 MB) fica na [Release pesos-v1](https://github.com/PedroGuilhermeYS/dermatoscopio-baixo-custo/releases/tag/pesos-v1) e é baixado sozinho na primeira execução. **Ainda não avaliada com imagens do ESP32** |
 | Carcaça | Em desenvolvimento |
 
 Sem a IA, o sistema salva as fotos e informa que falta o modelo. Ele nunca mostra um resultado inventado, e as fotos salvas podem ser analisadas depois.
 
 ## Começar
+
+### 0. Baixar o projeto
+
+```powershell
+git clone https://github.com/PedroGuilhermeYS/dermatoscopio-baixo-custo.git
+```
+
+Sem Git: botão **Code → Download ZIP** nesta página e extraia a pasta.
+
+Para imprimir a carcaça, os arquivos `.stl` estão em [hardware](hardware).
 
 ### 1. Servidor (computador Windows, Python 3.11+)
 
@@ -59,7 +69,9 @@ Libere o firewall uma vez, com o PowerShell **como Administrador**, dentro da pa
 powershell -ExecutionPolicy Bypass -File configurar_firewall.ps1
 ```
 
-Depois, dê dois cliques em `servidor\iniciar_servidor.bat`. A janela mostra o endereço e um QR Code para abrir no celular.
+Depois, dê dois cliques em `servidor\iniciar_servidor.bat`. Na primeira vez ele prepara o ambiente e baixa o modelo da IA (111 MB, precisa de internet). A janela mostra o endereço e um QR Code para abrir no celular.
+
+Se o download falhar, baixe o `model.onnx` da [Release pesos-v1](https://github.com/PedroGuilhermeYS/dermatoscopio-baixo-custo/releases/tag/pesos-v1) e salve em `servidor\ia\pesos\`.
 
 ### 2. ESP32
 
@@ -109,3 +121,12 @@ Fotos e cadastros ficam só no computador, em `servidor/dados/` (banco `derma.db
 - As respostas da API não ficam no cache do navegador.
 
 O login de teste é só para a demonstração: não exponha a porta 8000 à internet. Coletar imagens da pele de outras pessoas para o TCC pode exigir aprovação do Comitê de Ética em Pesquisa (Plataforma Brasil) e termo de consentimento: confirme com o orientador antes da coleta.
+
+## Licença
+
+Projeto aberto: qualquer pessoa pode usar, copiar, modificar e redistribuir.
+
+- **Código, firmware, site, modelos 3D e documentação**: [MIT](LICENSE).
+- **Pesos da IA** (`model.onnx` e os JSON de `servidor/ia/pesos/`): treinados com o [HAM10000](https://doi.org/10.1038/sdata.2018.161) (Tschandl et al., 2018), que tem licença CC BY-NC 4.0. Por isso os pesos são só para uso **não comercial**, citando o HAM10000.
+
+Contribuições e melhorias são bem-vindas por *issues* e *pull requests*.

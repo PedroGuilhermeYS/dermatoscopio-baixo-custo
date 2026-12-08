@@ -1,0 +1,24 @@
+{
+  "input_name": "input",
+  "output_name": "probabilities",
+  "layout": "NCHW",
+  "color": "RGB",
+  "resize_shorter": 384,
+  "center_crop": [
+    384,
+    384
+  ],
+  "interpolation": "bilinear",
+  "scale": 0.00392156862745098,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "tta_embedded": true
+}

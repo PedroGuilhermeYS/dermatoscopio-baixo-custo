@@ -1,0 +1,21 @@
+{
+  "task": "flat7",
+  "classes": [
+    "akiec",
+    "bcc",
+    "bkl",
+    "df",
+    "mel",
+    "nv",
+    "vasc"
+  ],
+  "names_pt": {
+    "akiec": "Ceratose actínica / carcinoma intraepitelial",
+    "bcc": "Carcinoma basocelular",
+    "bkl": "Ceratose benigna",
+    "df": "Dermatofibroma",
+    "mel": "Melanoma",
+    "nv": "Nevo melanocítico",
+    "vasc": "Lesão vascular"
+  }
+}

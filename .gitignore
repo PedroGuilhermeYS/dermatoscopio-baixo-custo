@@ -6,9 +6,12 @@ __pycache__/
 # Fotos de pele e resultados: nunca vao para o GitHub
 servidor/dados/
 
-# Pesos da IA
+# Pesos da IA: o model.onnx (111 MB) fica na Release "pesos-v1" do GitHub
+# e é baixado por servidor/ia/baixar_pesos.py; os JSON pequenos vão no repositório
 servidor/ia/pesos/*
 !servidor/ia/pesos/.gitkeep
+!servidor/ia/pesos/*.json
+*.parcial
 *.pt
 *.onnx
 *.tflite

@@ -2,7 +2,9 @@
 
 Só um arquivo muda: [`servidor/ia/modelo.py`](../servidor/ia/modelo.py).
 
-1. Copie os pesos para `servidor/ia/pesos/` (o Git ignora os arquivos de peso).
+> A IA do projeto (ConvNeXt-T) já vem instalada: o `iniciar_servidor.bat` baixa o `model.onnx` da Release `pesos-v1` ([`baixar_pesos.py`](../servidor/ia/baixar_pesos.py)). Os passos abaixo são para trocar por outro modelo.
+
+1. Copie os pesos para `servidor/ia/pesos/` (o Git ignora arquivos grandes como `.onnx` e `.pt`; os `.json` entram no repositório).
 2. Preencha a classe `Modelo`.
 3. Instale as bibliotecas da IA no ambiente do servidor, por exemplo `.venv\Scripts\python -m pip install ultralytics`, e acrescente-as ao `requirements.txt`.
 4. Reinicie o servidor.

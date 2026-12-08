@@ -8,6 +8,8 @@ if not exist ".venv\Scripts\python.exe" (
   python -m venv .venv || goto erro
 )
 .venv\Scripts\python.exe -m pip install -q --disable-pip-version-check -r requirements.txt || goto erro
+rem Baixa o modelo da IA na primeira vez; sem internet, o servidor liga sem a IA
+.venv\Scripts\python.exe -m ia.baixar_pesos
 .venv\Scripts\python.exe -m app
 pause
 exit /b 0

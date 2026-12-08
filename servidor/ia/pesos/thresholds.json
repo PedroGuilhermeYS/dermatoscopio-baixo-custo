@@ -1,0 +1,32 @@
+{
+  "class_order": [
+    "akiec",
+    "bcc",
+    "bkl",
+    "df",
+    "mel",
+    "nv",
+    "vasc"
+  ],
+  "class_prior_train": [
+    0.03271812080536913,
+    0.051314317673378074,
+    0.10975950782997763,
+    0.011325503355704697,
+    0.11115771812080537,
+    0.6696029082774049,
+    0.014121923937360179
+  ],
+  "class_weights": [
+    0.6000000000000001,
+    -1.7999999999999998,
+    -0.5999999999999996,
+    0.9000000000000004,
+    0.0,
+    1.4000000000000004,
+    -1.0
+  ],
+  "floor_val": 0.75,
+  "tta": true,
+  "fonte": "dermatriagem_sem_vazamento.zip -> runs/cascade_vs_flat_convnext_t/thresholds.json (class_weights.flat7)"
+}
