@@ -13,10 +13,11 @@ class Config:
     porta_descoberta: int = 50505
     total_quadros: int = 5
     intervalo_s: float = 2.0
-    # Tempo extra, depois da última foto, para os envios terminarem.
-    margem_s: float = 20.0
+    # Sem nenhum quadro de vídeo por este tempo, a captura é marcada como incompleta.
+    espera_video_s: float = 3.0
     pasta_dados: Path = field(default_factory=lambda: PASTA_SERVIDOR / "dados")
-    tamanho_max_foto: int = 4 * 1024 * 1024
+    # Médicos e pacientes fictícios na primeira vez que o banco é criado (para a demonstração).
+    exemplos: bool = True
 
     @classmethod
     def do_ambiente(cls) -> "Config":
@@ -25,10 +26,10 @@ class Config:
         c.porta_descoberta = int(os.environ.get("DERMA_PORTA_DESCOBERTA", c.porta_descoberta))
         c.total_quadros = int(os.environ.get("DERMA_QUADROS", c.total_quadros))
         c.intervalo_s = float(os.environ.get("DERMA_INTERVALO", c.intervalo_s))
-        c.margem_s = float(os.environ.get("DERMA_MARGEM", c.margem_s))
+        c.espera_video_s = float(os.environ.get("DERMA_ESPERA_VIDEO", c.espera_video_s))
+        c.exemplos = os.environ.get("DERMA_EXEMPLOS", "1") != "0"
         if os.environ.get("DERMA_DADOS"):
             c.pasta_dados = Path(os.environ["DERMA_DADOS"])
-        # Mesmos limites que o firmware aceita.
         if not 1 <= c.total_quadros <= 20:
             raise ValueError("DERMA_QUADROS deve ficar entre 1 e 20")
         if not 0.5 <= c.intervalo_s <= 60:

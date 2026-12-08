@@ -9,68 +9,208 @@
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-  <header class="topo">
-    <h1>Dermatoscópio</h1>
-    <p id="conexao" class="conexao" role="status" data-estado="espera">Conectando…</p>
-  </header>
-
-  <main class="grade">
-    <section class="ao-vivo" aria-label="Câmera ao vivo">
-      <div class="palco">
-        <canvas id="video" width="800" height="600" role="img" aria-label="Imagem ao vivo da câmera"></canvas>
-        <div id="aviso" class="aviso">
-          <p id="aviso-titulo" class="aviso-titulo">Aguardando o dermatoscópio</p>
-          <div id="aviso-ajuda">
-            <ol>
-              <li>Ligue o dermatoscópio na energia.</li>
-              <li>No primeiro uso, conecte o celular à rede <b>Dermatoscopio-Config</b> (senha <b>dermato123</b>).</li>
-              <li>Abra <b>192.168.4.1</b>, toque em <b>Configure WiFi</b>, escolha a rede da casa (2,4&nbsp;GHz) e salve.</li>
-              <li>Volte o celular para a rede da casa e reabra esta página.</li>
-            </ol>
-          </div>
-        </div>
-        <p id="etiqueta-vivo" class="etiqueta-vivo" hidden>Ao vivo</p>
-      </div>
-      <dl class="medidas">
-        <div><dt>Vídeo</dt><dd id="m-fps">–</dd></div>
-        <div><dt>Sinal Wi-Fi</dt><dd id="m-sinal">–</dd></div>
-        <div><dt>Imagem</dt><dd id="m-tamanho">–</dd></div>
-      </dl>
-    </section>
-
-    <section class="painel" aria-label="Captura e resultado">
-      <div class="cartao">
-        <h2 id="captura-titulo">Captura</h2>
-        <p id="captura-texto" class="suave">Encoste na pele, ajuste o foco e inicie.</p>
-        <ol id="quadros" class="quadros"></ol>
-        <p id="erro" class="erro" role="alert" hidden></p>
-        <div class="acao"><button id="capturar" class="botao" disabled>Iniciar captura</button></div>
-      </div>
-
-      <div class="cartao" id="cartao-resultado" aria-live="polite">
-        <h2>Resultado da IA</h2>
-        <div id="resultado"><p class="suave">Aparece aqui depois da captura.</p></div>
-        <p class="ressalva">Protótipo acadêmico (TCC). Não é diagnóstico e não substitui a avaliação de um dermatologista.</p>
-      </div>
-
-      <details class="cartao celular">
-        <summary>Abrir no celular</summary>
-        <img src="/api/qr.svg" alt="QR Code com o endereço deste site" width="180" height="180" loading="lazy">
-        <p class="suave">Com o celular na mesma rede, aponte a câmera para o código ou digite <b id="endereco"></b></p>
-      </details>
-    </section>
-
-    <section class="historico" aria-label="Histórico">
-      <h2>Capturas anteriores</h2>
-      <ul id="lista"></ul>
-      <p id="lista-vazia" class="suave">Nenhuma captura ainda.</p>
-    </section>
+  <!-- ============================================================ Entrada -->
+  <main id="tela-entrada" class="entrada" hidden>
+    <form id="form-entrar" class="cartao entrada-cartao" novalidate>
+      <p class="marca"><span class="logo" aria-hidden="true"></span>Dermatoscópio</p>
+      <h1>Entrar</h1>
+      <label class="campo"><span>Usuário</span>
+        <input name="login" value="demo" autocomplete="username" required></label>
+      <label class="campo"><span>Senha</span>
+        <input name="senha" type="password" value="tcc2026" autocomplete="current-password" required></label>
+      <p class="dica">Login de teste já preenchido: é só entrar.</p>
+      <p class="erro" role="alert" hidden></p>
+      <button class="botao">Entrar</button>
+      <button type="button" id="criar-conta" class="botao-link">Criar conta</button>
+    </form>
+    <p class="ressalva-entrada">Protótipo acadêmico (TCC). Não é diagnóstico e não substitui a avaliação de um dermatologista.</p>
   </main>
+
+  <!-- ============================================================= Sistema -->
+  <div id="tela-app" hidden>
+    <header class="topo">
+      <a class="marca" href="#/captura"><span class="logo" aria-hidden="true"></span>Dermatoscópio</a>
+      <nav class="abas" aria-label="Seções">
+        <a href="#/captura" data-aba="captura">Captura</a>
+        <a href="#/exames" data-aba="exames">Exames</a>
+        <a href="#/pacientes" data-aba="pacientes">Pacientes</a>
+        <a href="#/medicos" data-aba="medicos">Médicos</a>
+      </nav>
+      <div class="conta">
+        <p id="conexao" class="conexao" role="status" data-estado="espera">Conectando…</p>
+        <span id="usuario-nome" class="usuario"></span>
+        <button id="sair" type="button" class="botao-link">Sair</button>
+      </div>
+    </header>
+
+    <!-- Captura -->
+    <section class="grade" data-pagina="captura">
+      <section class="ao-vivo" aria-label="Câmera ao vivo">
+        <div class="palco">
+          <canvas id="video" width="800" height="600" role="img" aria-label="Imagem ao vivo da câmera"></canvas>
+          <div id="aviso" class="aviso">
+            <p id="aviso-titulo" class="aviso-titulo">Aguardando o dermatoscópio</p>
+            <div id="aviso-ajuda">
+              <ol>
+                <li>Ligue o dermatoscópio na energia.</li>
+                <li>No primeiro uso, conecte o celular à rede <b>Dermatoscopio-Config</b> (senha <b>dermato123</b>).</li>
+                <li>Abra <b>192.168.4.1</b>, toque em <b>Configure WiFi</b>, escolha a rede da casa (2,4&nbsp;GHz) e salve.</li>
+                <li>Volte o celular para a rede da casa e reabra esta página.</li>
+              </ol>
+            </div>
+          </div>
+          <p id="etiqueta-vivo" class="etiqueta-vivo" hidden>Ao vivo</p>
+        </div>
+        <dl class="medidas">
+          <div><dt>Vídeo</dt><dd id="m-fps">–</dd></div>
+          <div><dt>Sinal Wi-Fi</dt><dd id="m-sinal">–</dd></div>
+          <div><dt>Imagem</dt><dd id="m-tamanho">–</dd></div>
+        </dl>
+      </section>
+
+      <section class="painel" aria-label="Captura e resultado">
+        <div class="cartao">
+          <h2 id="captura-titulo">Nova captura</h2>
+          <div class="campos">
+            <label class="campo"><span>Paciente</span>
+              <span class="linha-campo">
+                <select id="cap-paciente"></select>
+                <button type="button" id="cap-novo-paciente" class="botao-icone" title="Cadastrar paciente" aria-label="Cadastrar paciente">+</button>
+              </span>
+            </label>
+            <label class="campo"><span>Médico responsável</span><select id="cap-medico"></select></label>
+            <label class="campo"><span>Local da lesão</span>
+              <input id="cap-local" maxlength="80" list="locais" placeholder="Ex.: costas, ombro esquerdo"></label>
+          </div>
+          <p id="captura-texto" class="suave"></p>
+          <ol id="quadros" class="quadros"></ol>
+          <p id="erro" class="erro" role="alert" hidden></p>
+          <div class="acao"><button id="capturar" class="botao" disabled>Iniciar captura</button></div>
+        </div>
+
+        <div class="cartao" id="cartao-resultado" aria-live="polite">
+          <h2>Resultado da IA</h2>
+          <div id="resultado" class="resultado"><p class="suave">Aparece aqui depois da captura.</p></div>
+          <p class="ressalva">Protótipo acadêmico (TCC). Não é diagnóstico e não substitui a avaliação de um dermatologista.</p>
+        </div>
+
+        <details class="cartao celular">
+          <summary>Abrir no celular</summary>
+          <img id="qr" alt="QR Code com o endereço deste site" width="180" height="180">
+          <p class="suave">Com o celular na mesma rede, aponte a câmera para o código ou digite <b id="endereco"></b></p>
+        </details>
+      </section>
+    </section>
+
+    <!-- Exames -->
+    <section class="pagina" data-pagina="exames">
+      <div class="cabecalho">
+        <h2 class="titulo-pagina">Exames</h2>
+        <select id="filtro-exames" aria-label="Filtrar exames">
+          <option value="">Todos</option>
+          <option value="sem">Sem paciente</option>
+        </select>
+      </div>
+      <ul id="lista-exames" class="lista"></ul>
+      <p id="exames-vazio" class="vazio" hidden>Nenhum exame ainda. Faça uma captura na aba Captura.</p>
+    </section>
+
+    <!-- Um exame -->
+    <section class="pagina" data-pagina="exame"><div id="exame"></div></section>
+
+    <!-- Pacientes -->
+    <section class="pagina" data-pagina="pacientes">
+      <div class="cabecalho">
+        <h2 class="titulo-pagina">Pacientes</h2>
+        <input id="busca-pacientes" type="search" placeholder="Buscar por nome ou CPF" aria-label="Buscar pacientes">
+        <button id="novo-paciente" class="botao compacto" type="button">Novo paciente</button>
+      </div>
+      <ul id="lista-pacientes" class="lista"></ul>
+      <p id="pacientes-vazio" class="vazio" hidden>Nenhum paciente encontrado.</p>
+    </section>
+
+    <!-- Ficha do paciente -->
+    <section class="pagina" data-pagina="paciente"><div id="ficha"></div></section>
+
+    <!-- Médicos -->
+    <section class="pagina" data-pagina="medicos">
+      <div class="cabecalho">
+        <h2 class="titulo-pagina">Médicos</h2>
+        <input id="busca-medicos" type="search" placeholder="Buscar por nome, CPF ou CRM" aria-label="Buscar médicos">
+        <button id="novo-medico" class="botao compacto" type="button">Novo médico</button>
+      </div>
+      <ul id="lista-medicos" class="lista"></ul>
+      <p id="medicos-vazio" class="vazio" hidden>Nenhum médico encontrado.</p>
+    </section>
+  </div>
+
+  <datalist id="locais">
+    <option value="Face"><option value="Couro cabeludo"><option value="Pescoço"><option value="Tórax">
+    <option value="Abdome"><option value="Costas"><option value="Ombro direito"><option value="Ombro esquerdo">
+    <option value="Braço direito"><option value="Braço esquerdo"><option value="Antebraço direito"><option value="Antebraço esquerdo">
+    <option value="Mão direita"><option value="Mão esquerda"><option value="Coxa direita"><option value="Coxa esquerda">
+    <option value="Perna direita"><option value="Perna esquerda"><option value="Pé direito"><option value="Pé esquerdo">
+  </datalist>
+
+  <!-- ============================================================ Diálogos -->
+  <dialog id="dlg-pessoa" aria-labelledby="pessoa-titulo">
+    <form id="form-pessoa" class="formulario" novalidate>
+      <h2 id="pessoa-titulo">Novo paciente</h2>
+      <label class="campo"><span>Nome completo</span><input name="nome" maxlength="120" autocomplete="off" required></label>
+      <label class="campo"><span>CPF</span><input name="cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14" autocomplete="off" required></label>
+      <label class="campo"><span>Data de nascimento</span><input name="nascimento" type="date" min="1900-01-01" required></label>
+      <label class="campo" id="campo-crm"><span>CRM</span><input name="crm" placeholder="123456/SP" maxlength="12" autocomplete="off"></label>
+      <p class="erro" role="alert" hidden></p>
+      <div class="botoes">
+        <button type="button" id="pessoa-excluir" class="botao perigo compacto" hidden>Excluir</button>
+        <span class="espaco"></span>
+        <button type="button" class="botao secundario compacto" data-fechar>Cancelar</button>
+        <button class="botao compacto">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-confirmar" aria-labelledby="confirmar-titulo">
+    <form method="dialog" class="formulario">
+      <h2 id="confirmar-titulo"></h2>
+      <p id="confirmar-texto"></p>
+      <div class="botoes">
+        <span class="espaco"></span>
+        <button value="nao" class="botao secundario compacto">Cancelar</button>
+        <button value="sim" id="confirmar-sim" class="botao perigo compacto">Excluir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-prototipo" aria-labelledby="prototipo-titulo">
+    <form method="dialog" class="formulario">
+      <h2 id="prototipo-titulo">Protótipo rápido</h2>
+      <p>Esta é uma versão de demonstração do TCC: a criação de contas está desativada.</p>
+      <p>Use o login de teste, que já vem preenchido na tela de entrada.</p>
+      <div class="botoes"><span class="espaco"></span><button class="botao compacto">Entendi</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-laudo" class="dlg-laudo" aria-label="Laudo do exame">
+    <div class="laudo-acoes">
+      <button type="button" id="laudo-imprimir" class="botao compacto">Imprimir</button>
+      <button type="button" id="laudo-pdf" class="botao secundario compacto">Baixar PDF</button>
+      <button type="button" id="laudo-email" class="botao secundario compacto">E-mail</button>
+      <button type="button" id="laudo-whatsapp" class="botao secundario compacto">WhatsApp</button>
+      <button type="button" id="laudo-compartilhar" class="botao secundario compacto" hidden>Compartilhar PDF</button>
+      <span class="espaco"></span>
+      <button type="button" class="botao-link" data-fechar>Fechar</button>
+    </div>
+    <div id="laudo-conteudo" class="laudo-papel"></div>
+  </dialog>
 
   <dialog id="foto" aria-label="Foto ampliada">
     <img id="foto-img" alt="">
     <form method="dialog"><button class="botao secundario">Fechar</button></form>
   </dialog>
+
+  <p id="recado" class="recado" role="status" hidden></p>
+  <div id="impressao"></div>
 
   <script src="app.js" type="module"></script>
 </body>

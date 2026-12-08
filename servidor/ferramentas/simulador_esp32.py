@@ -2,7 +2,9 @@
 
     python ferramentas/simulador_esp32.py            (acha o servidor sozinho)
     python ferramentas/simulador_esp32.py --servidor 192.168.0.10:8000
+    python ferramentas/simulador_esp32.py --websocket   (vídeo sem UDP)
 
+Só transmite vídeo, como o firmware: as fotos da IA são separadas pelo servidor.
 As imagens são desenhos marcados como SIMULADOR, não fotos de pele.
 Fala exatamente o mesmo protocolo do firmware (docs/ARQUITETURA.md).
 """
@@ -12,14 +14,21 @@ import asyncio
 import io
 import json
 import math
+import random
 import socket
 import time
-import urllib.request
 
 import websockets
 from PIL import Image, ImageDraw
 
-FPS = 12
+FPS = 25
+PEDACO = 1400  # igual ao firmware
+
+
+def pacotes_udp(jpeg: bytes, quadro: int) -> list[bytes]:
+    partes = [jpeg[i:i + PEDACO] for i in range(0, len(jpeg), PEDACO)]
+    return [b"DV" + bytes([1, 0]) + quadro.to_bytes(4, "big") + i.to_bytes(2, "big") + len(partes).to_bytes(2, "big") + p
+            for i, p in enumerate(partes)]
 
 
 def descobrir(porta_udp: int) -> str:
@@ -50,57 +59,51 @@ def desenhar_quadro() -> bytes:
     return saida.getvalue()
 
 
-def enviar_foto(url: str, jpeg: bytes, decorrido_ms: int) -> None:
-    pedido = urllib.request.Request(
-        url, data=jpeg, method="POST",
-        headers={"Content-Type": "image/jpeg", "X-Decorrido-Ms": str(decorrido_ms)},
-    )
-    with urllib.request.urlopen(pedido, timeout=8):
-        pass
-
-
-async def capturar(servidor: str, sessao: str, total: int, intervalo_ms: int) -> None:
-    inicio = time.monotonic()
-    for n in range(1, total + 1):
-        await asyncio.sleep(max(0, inicio + n * intervalo_ms / 1000 - time.monotonic()))
-        decorrido = int((time.monotonic() - inicio) * 1000)
-        url = f"http://{servidor}/api/sessoes/{sessao}/quadros/{n}"
-        await asyncio.to_thread(enviar_foto, url, desenhar_quadro(), decorrido)
-        print(f"foto {n}/{total} enviada aos {decorrido} ms")
-
-
-async def transmitir(servidor: str) -> None:
+async def transmitir(servidor: str, porta_udp: int, usar_udp: bool) -> None:
     async with websockets.connect(f"ws://{servidor}/ws/dispositivo", origin="file://") as ws:
         print(f"conectado a {servidor}")
         await ws.send(json.dumps({"tipo": "ola", "id": "derma-simulador", "firmware": "simulador", "ip": "-"}))
+        host = servidor.rsplit(":", 1)[0]
+        udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        estado = {"udp": usar_udp, "confirmado": 0.0, "inicio": time.monotonic()}
+        quadro = random.getrandbits(32)
 
         async def video():
+            nonlocal quadro
             proximo_status = 0.0
             while True:
-                await ws.send(desenhar_quadro())
+                jpeg = desenhar_quadro()
+                if estado["udp"] and time.monotonic() - max(estado["confirmado"], estado["inicio"]) > 3:
+                    print("servidor não confirmou o UDP: usando o WebSocket")
+                    estado["udp"] = False
+                if estado["udp"]:
+                    quadro = (quadro + 1) & 0xFFFFFFFF
+                    for pacote in pacotes_udp(jpeg, quadro):
+                        udp.sendto(pacote, (host, porta_udp))
+                else:
+                    await ws.send(jpeg)
                 if time.monotonic() >= proximo_status:
                     await ws.send(json.dumps({"tipo": "status", "rssi": -55, "fps": FPS, "memoria": 200000}))
                     proximo_status = time.monotonic() + 5
                 await asyncio.sleep(1 / FPS)
 
         tarefa_video = asyncio.create_task(video())
-        capturas = set()
         try:
-            async for comando in ws:
-                partes = comando.split()
-                if len(partes) == 4 and partes[0] == "CAPTURAR":
-                    tarefa = asyncio.create_task(capturar(servidor, partes[1], int(partes[2]), int(partes[3])))
-                    capturas.add(tarefa)
-                    tarefa.add_done_callback(capturas.discard)
+            async for msg in ws:
+                if isinstance(msg, str) and json.loads(msg).get("tipo") == "video_udp":
+                    if estado["udp"] and not estado["confirmado"]:
+                        print("vídeo indo por UDP")
+                    estado["confirmado"] = time.monotonic()
         finally:
             tarefa_video.cancel()
+            udp.close()
 
 
 async def principal(args) -> None:
     while True:
         servidor = args.servidor or descobrir(args.porta_udp)
         try:
-            await transmitir(servidor)
+            await transmitir(servidor, args.porta_udp, not args.websocket)
         except (OSError, websockets.WebSocketException) as erro:
             print("conexão perdida:", erro)
         await asyncio.sleep(2)
@@ -110,6 +113,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--servidor", help="endereço:porta (padrão: busca automática)")
     p.add_argument("--porta-udp", type=int, default=50505)
+    p.add_argument("--websocket", action="store_true", help="manda o vídeo pelo WebSocket, sem UDP")
     try:
         asyncio.run(principal(p.parse_args()))
     except KeyboardInterrupt:

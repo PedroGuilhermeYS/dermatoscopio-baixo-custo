@@ -16,7 +16,7 @@ O computador do servidor, o ESP32 e o celular precisam estar na **mesma rede**. 
 
 A configuração fica gravada. Nas próximas vezes basta ligar na energia.
 
-> O ESP32-S3 só usa redes de **2,4 GHz**. Se a da casa for só 5 GHz, ative a de 2,4 GHz no roteador.
+> O ESP32 só usa redes de **2,4 GHz**. Se a da casa for só 5 GHz, ative a de 2,4 GHz no roteador.
 
 ## Abrir o site no celular
 
@@ -27,6 +27,8 @@ O endereço pode mudar quando o roteador reinicia. Para fixá-lo, reserve o IP d
 ## Trocar de rede
 
 Com o ESP32 **já ligado**, segure o botão **BOOT** por 5 segundos. Ele apaga a rede salva e volta ao primeiro uso. Segurar o BOOT enquanto a placa liga faz outra coisa: entra no modo de gravação.
+
+Na **ESP32-CAM** (V2.0 ou AI-Thinker) o botão IO0 não funciona para isso. Conecte-a ao computador, abra o **Monitor Serial** (115200, final de linha "Nova linha"), digite `esquecer` e tecle Enter. O comando `ip` mostra o IP e o sinal.
 
 Se a rede salva não responder (roteador desligado, senha trocada), o ESP32 abre o portal por 5 minutos e depois reinicia e tenta de novo.
 

@@ -19,3 +19,10 @@ EnderecoServidor servidorManual();
 
 // Pergunta na rede local (broadcast UDP) onde esta o servidor.
 EnderecoServidor descobrirServidor();
+
+// Video por UDP, na porta da busca automatica. O TCP deste ESP32 tem fila de
+// envio pequena (5,7 KB) e segura o video em poucos quadros por segundo; por UDP
+// o quadro sai de uma vez, em pedacos. Protocolo em docs/ARQUITETURA.md.
+bool abrirVideoUdp(const String &host);
+bool enviarQuadroUdp(const uint8_t *dados, size_t tamanho);
+void fecharVideoUdp();

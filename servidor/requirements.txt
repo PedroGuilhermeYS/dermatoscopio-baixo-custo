@@ -3,3 +3,5 @@ uvicorn[standard]>=0.30
 pillow>=10.1
 segno>=1.6
 websockets>=13
+onnxruntime>=1.20
+numpy>=1.26

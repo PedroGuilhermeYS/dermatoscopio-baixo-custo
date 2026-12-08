@@ -1,0 +1,135 @@
+DERMATOSCÓPIO PARA ESP32-CAM - RESUMO (VERSÃO 3)
+Data: 06/12/2026
+========================================================================
+
+1. ARQUIVOS
+------------------------------------------------------------------------
+Área de Trabalho\dermatoscopio-baixo-custo\hardware\
+
+  dermatoscopio_esp32_base.stl         -> BASE (face da pele na mesa)
+  dermatoscopio_esp32_tampa.stl        -> TAMPA (já virada, topo na mesa)
+  dermatoscopio_esp32_anel_camera.stl  -> ANEL DA CÂMERA (já virado)
+  dermatoscopio_esp32_montado.stl      -> tudo montado, SÓ PARA VER
+                                          (não imprima)
+  dermatoscopio_esp32cam.py            -> modelo paramétrico (gera os STL e
+                                          confere todos os encaixes)
+  dermatoscopio_esp32_cortes.png       -> cortes com a ESP, a lente, o anel
+                                          e os LEDs
+  dermatoscopio_esp32_vistas.png       -> vistas 3D (simples)
+
+
+2. O QUE MUDOU DA VERSÃO 2 PARA A 3
+------------------------------------------------------------------------
+Câmera, com as suas medidas de paquímetro:
+  - centro da câmera: 10,4 mm da borda do USB-C (6,40 + meio quadrado
+    de 8) e 13,5 mm da borda D-/D+ (9,50 + 4). Antes: 8,6 e 13,3
+    (estimados por foto);
+  - quadrado de 8 x 8 mm e 2,25 mm de altura;
+  - parte redonda: 6,90 mm na base e 5,10 mm na ponta;
+  - câmera com 5,80 mm de altura (antes 4,8).
+
+Lente: biconvexa, 11,2 mm no centro e 1,0 mm na borda (raio das faces
+  calculado: 12,55 mm, considerando os dois lados iguais).
+
+Distância até a pele: o ponto mais baixo da lente fica a 10,0 mm da pele,
+  como no Acoplamento lente do seu modelo original. Conta de conferência:
+  essa lente tem foco a ~10,3 mm da face, então a pele fica praticamente
+  no foco.
+
+Câmara de luz: embaixo da lente agora existe um espaço aberto para a pele
+  (40 mm de diâmetro, cortado reto na parede da ponta), como a "saia" do
+  Acoplamento. Os 4 LEDs ficam em volta da lente, a 14,7 mm do centro, e
+  apontam para a pele por dentro dessa câmara. A ponta deles fica rente ao
+  teto da câmara, a 13,2 mm da pele. Antes, os LEDs saíam por furos
+  separados no fundo, e a luz não chegava na área da foto.
+
+Anel da câmera: a face de baixo tem o formato da lente (encosta na face
+  curva), o furo foi para 7,5 mm (parte redonda de 6,9 + 0,3 de folga por
+  lado) e ele sobe até 0,4 mm do quadrado da câmera.
+
+Tamanho: 153 x 62 x 51,9 mm (antes 43,1). Cresceu porque a lente desceu
+  para 10 mm da pele e a câmera é 1 mm mais alta.
+
+
+3. COMO FICOU (alturas a partir da pele)
+------------------------------------------------------------------------
+  0      face que encosta na pele (abertura da câmara de luz)
+  10,0   ponto mais baixo da lente
+  13,25  teto da câmara de luz / ponta dos LEDs
+  14,45  apoio da lente (furo de 19,2 mm; a lente assenta na borda dele)
+  15,1   borda da lente (até 16,1)
+  21,2   ponto mais alto da lente
+  22,2   ponta da câmera (1 mm acima da lente)
+  28,0   placa (até 29,6)
+  31,6   divisão base / tampa
+  38,9   ponta dos pinos
+  51,9   topo (11 mm de espaço para fios acima dos pinos)
+
+BERÇO DA ESP32-CAM: o mesmo da versão 2. A placa fica travada nas 6
+  direções (apoios nas quinas, batentes na parede do USB, guias, nervuras
+  de aperto, 2 travas na ponta da antena e 4 pinos da tampa).
+
+USB-C: furo de 13,5 x 8 mm na parede da ponta; a boca do conector fica
+  2,8 mm para dentro da face externa.
+
+
+4. MONTAGEM
+------------------------------------------------------------------------
+1. LEDs nos tubinhos, por cima, com a cúpula para baixo.
+2. Lente no tubo, por cima, até assentar no apoio.
+3. Anel da câmera por cima da lente, empurrando até encostar.
+4. ESP32-CAM com a câmera para baixo: encoste o USB-C no furo da parede e
+   abaixe a placa até as travas estalarem.
+   Para tirar: empurre as 2 travas da ponta da antena para trás.
+5. Tampa por cima.
+
+
+5. IMPRESSÃO (Bambu A1 mini, PLA escuro)
+------------------------------------------------------------------------
+- BASE: face da pele na mesa. PRECISA DE SUPORTE em dois lugares: embaixo
+  do cabo (como antes) e dentro da câmara de luz (o teto dela fica a
+  13 mm da mesa). Use suporte em árvore "só na mesa": nos dois casos o
+  suporte nasce na mesa.
+- TAMPA: já vem virada. Sem suporte.
+- ANEL: já vem virado (face reta na mesa, face curva para cima). Sem
+  suporte.
+- Não imprima o "montado". No seu .3mf do anel ele estava junto.
+- Se o anel entrar frouxo ou duro no tubo: ANEL_FOLGA (0.1).
+- Se a placa ficar dura ou solta no berço: APERTO_NERVURA (0.25).
+- Se a lente não entrar no tubo: LENTE_FOLGA (0.3).
+
+
+6. CONFERÊNCIA FEITA NO COMPUTADOR (68 testes, todos OK)
+------------------------------------------------------------------------
+- base, tampa e anel são sólidos únicos e fechados;
+- nenhuma peça bate na placa, na câmera, no USB-C, nos pinos, nos
+  componentes, na lente ou nos LEDs;
+- a lente assenta no apoio e o anel encosta nela por cima;
+- os 4 LEDs iluminam a pele sem nada na frente, e a câmera vê a pele pela
+  lente sem nada na frente;
+- a lente, o anel, os LEDs e a ESP entram de cima para baixo sem bater;
+- a tampa desce até fechar sem bater;
+- a capa do plugue USB-C entra até encostar no conector;
+- a placa fica bloqueada nas 6 direções.
+
+
+7. O QUE AINDA PRECISA DE TESTE NA PRÁTICA
+------------------------------------------------------------------------
+- FOCO: o modelo usa 10 mm da lente até a pele. Se a imagem ficar
+  desfocada, mude LENTE_PELE e gere de novo.
+- LUZ: os LEDs apontam reto para baixo, a 14,7 mm do centro e a 13,2 mm da
+  pele. Para clarear o centro da imagem, use LEDs de ângulo largo
+  ("chapéu de palha", ~120 graus) ou difusos. LEDs comuns de 5 mm (~20 a
+  30 graus) iluminam mais em volta do que no centro.
+- LENTE: considerei as duas faces iguais. Se uma for mais curva que a
+  outra, me avise.
+- ANEL x CÂMERA: o furo de 7,5 mm envolve a base da câmera (6,9 mm) com
+  0,3 mm de folga por lado. Quem posiciona a câmera é o berço da placa;
+  o anel serve para segurar a lente e tampar a luz em volta da câmera.
+
+Dica: imprima primeiro só a base e o anel para testar a placa, a lente e
+o foco.
+
+Para gerar de novo, dentro da pasta hardware:
+    python -m pip install numpy trimesh manifold3d
+    python dermatoscopio_esp32cam.py

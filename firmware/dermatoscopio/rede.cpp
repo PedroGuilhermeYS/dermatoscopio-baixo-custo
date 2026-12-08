@@ -4,6 +4,10 @@
 #include <WiFi.h>
 #include <WiFiManager.h>
 #include <WiFiUdp.h>
+#include <errno.h>
+#include <unistd.h>
+#include <esp_random.h>
+#include <lwip/sockets.h>
 #include <vector>
 
 #include "config.h"
@@ -132,4 +136,69 @@ EnderecoServidor descobrirServidor() {
   }
   udp.stop();
   return e;
+}
+
+// ---------------------------------------------------------------------------
+//  Video por UDP
+// ---------------------------------------------------------------------------
+static const size_t VIDEO_CABECALHO = 12;
+static const size_t VIDEO_PEDACO = 1400;  // cabe em um pacote Wi-Fi sem fragmentar
+static int videoSocket = -1;
+static struct sockaddr_in videoDestino;
+static uint32_t videoQuadro = 0;
+
+bool abrirVideoUdp(const String &host) {
+  fecharVideoUdp();
+  IPAddress ip;
+  if (!ip.fromString(host) && WiFi.hostByName(host.c_str(), ip) != 1) return false;
+
+  videoSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+  if (videoSocket < 0) return false;
+  memset(&videoDestino, 0, sizeof(videoDestino));
+  videoDestino.sin_family = AF_INET;
+  videoDestino.sin_port = htons(DESCOBERTA_PORTA_UDP);
+  videoDestino.sin_addr.s_addr = (uint32_t)ip;
+  videoQuadro = esp_random();  // o servidor nao confunde com quadros de antes de reiniciar
+  return true;
+}
+
+void fecharVideoUdp() {
+  if (videoSocket >= 0) close(videoSocket);
+  videoSocket = -1;
+}
+
+bool enviarQuadroUdp(const uint8_t *dados, size_t tamanho) {
+  if (videoSocket < 0 || tamanho == 0) return false;
+  size_t total = (tamanho + VIDEO_PEDACO - 1) / VIDEO_PEDACO;
+  if (total > 0xFFFF) return false;
+
+  static uint8_t pacote[VIDEO_CABECALHO + VIDEO_PEDACO];
+  uint32_t quadro = ++videoQuadro;
+  // Cabecalho em ordem de rede: "DV", versao 1, reservado, quadro, pedaco, total.
+  pacote[0] = 'D';
+  pacote[1] = 'V';
+  pacote[2] = 1;
+  pacote[3] = 0;
+  pacote[4] = quadro >> 24;
+  pacote[5] = quadro >> 16;
+  pacote[6] = quadro >> 8;
+  pacote[7] = quadro;
+  pacote[10] = total >> 8;
+  pacote[11] = total;
+
+  for (size_t i = 0; i < total; i++) {
+    size_t inicio = i * VIDEO_PEDACO;
+    size_t n = tamanho - inicio < VIDEO_PEDACO ? tamanho - inicio : VIDEO_PEDACO;
+    pacote[8] = i >> 8;
+    pacote[9] = i;
+    memcpy(pacote + VIDEO_CABECALHO, dados + inicio, n);
+    int tentativas = 0;
+    while (sendto(videoSocket, pacote, VIDEO_CABECALHO + n, 0, (struct sockaddr *)&videoDestino,
+                  sizeof(videoDestino)) < 0) {
+      // Fila do Wi-Fi cheia: espera ela andar. Outro erro: desiste do quadro.
+      if ((errno != ENOMEM && errno != EAGAIN) || ++tentativas > 100) return false;
+      delay(1);
+    }
+  }
+  return true;
 }

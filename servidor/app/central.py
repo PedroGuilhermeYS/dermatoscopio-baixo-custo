@@ -72,8 +72,10 @@ class Central:
         self._ws_dispositivo: WebSocket | None = None
         self._info: dict = {}
         self._id_ativa: str | None = None
-        self._vigia: asyncio.Task | None = None
+        self._captura: asyncio.Task | None = None
+        self._esperas: list[asyncio.Future] = []  # quem aguarda o próximo quadro do vídeo
         self._tarefas: set[asyncio.Task] = set()
+        self._ultima_confirmacao_udp = 0.0
 
     # ---------------------------------------------------------------- estado
     def estado(self) -> dict:
@@ -83,7 +85,7 @@ class Central:
             "captura": {
                 "total": self.config.total_quadros,
                 "intervalo_s": self.config.intervalo_s,
-                "ativa": ativa.publico() if ativa else None,
+                "ativa": self.repositorio.publico(ativa) if ativa else None,
             },
             "ia": {"estado": self.analise.estado, "mensagem": self.analise.mensagem},
         }
@@ -96,8 +98,8 @@ class Central:
     def avisar_estado(self) -> None:
         self.avisar("estado", estado=self.estado())
 
-    def _avisar_sessao(self, sessao: s.Sessao) -> None:
-        self.avisar("sessao", sessao=sessao.publico())
+    def avisar_sessao(self, sessao: s.Sessao) -> None:
+        self.avisar("sessao", sessao=self.repositorio.publico(sessao))
 
     def _em_segundo_plano(self, corrotina) -> asyncio.Task:
         tarefa = asyncio.create_task(corrotina)
@@ -113,7 +115,8 @@ class Central:
     # ----------------------------------------------------------- dispositivo
     async def conectar_dispositivo(self, ws: WebSocket) -> None:
         anterior, self._ws_dispositivo = self._ws_dispositivo, ws
-        self._info = {"ip": ws.client.host if ws.client else None}
+        self._info = {"ip": ws.client.host if ws.client else None, "video": "websocket"}
+        self._ultima_confirmacao_udp = 0.0
         if anterior is not None:
             try:
                 await anterior.close(code=1012)
@@ -128,13 +131,51 @@ class Central:
         self._ws_dispositivo = None
         self._info = {}
         log.info("Dermatoscópio desconectado")
+        if self._id_ativa is not None:
+            self._encerrar_incompleta("A conexão com o dermatoscópio caiu durante a captura.")
         self.avisar_estado()
 
     def receber_video(self, jpeg: bytes) -> None:
         if len(jpeg) > QUADRO_VIDEO_MAX or not jpeg.startswith(b"\xff\xd8"):
             return
+        # Primeiro os navegadores, sem esperar nada: o vídeo não depende da captura.
         for v in self.visualizadores:
             v.mandar_quadro(jpeg)
+        # Depois entrega o quadro à captura, se ela estiver esperando um.
+        esperas, self._esperas = self._esperas, []
+        for espera in esperas:
+            if not espera.done():
+                espera.set_result(jpeg)
+
+    def receber_video_ws(self, jpeg: bytes) -> None:
+        """Quadro que chegou pelo WebSocket (sem UDP, ou firmware antigo)."""
+        if self._info.get("video") != "websocket":
+            self._info["video"] = "websocket"
+            self.avisar_estado()
+        self.receber_video(jpeg)
+
+    def receber_video_udp(self, ip: str, jpeg: bytes) -> None:
+        """Quadro que chegou por UDP. Só vale o do aparelho conectado ao WebSocket."""
+        ws = self._ws_dispositivo
+        if ws is None or ip != self._info.get("ip"):
+            return
+        self.receber_video(jpeg)
+        if self._info.get("video") != "udp":
+            self._info["video"] = "udp"
+            log.info("Vídeo chegando por UDP")
+            self.avisar_estado()
+        # O ESP32 só continua no UDP enquanto receber esta confirmação.
+        agora = time.monotonic()
+        if agora - self._ultima_confirmacao_udp >= 1.0:
+            self._ultima_confirmacao_udp = agora
+            self._em_segundo_plano(self._confirmar_udp(ws))
+
+    @staticmethod
+    async def _confirmar_udp(ws: WebSocket) -> None:
+        try:
+            await ws.send_text('{"tipo":"video_udp"}')
+        except Exception:
+            pass  # a conexão caiu: o fim dela já é tratado em ws_dispositivo
 
     async def receber_texto(self, texto: str) -> None:
         try:
@@ -157,80 +198,89 @@ class Central:
                 await self.iniciar_captura("botao")
             except ErroCaptura as erro:
                 log.info("Botão ignorado: %s", erro.mensagem)
-        elif tipo == "captura_falhou" and self._id_ativa and msg.get("sessao") == self._id_ativa:
-            self._encerrar_incompleta(f"O dermatoscópio não conseguiu tirar a foto: {msg.get('motivo', '')}")
 
     # --------------------------------------------------------------- captura
-    async def iniciar_captura(self, origem: str) -> s.Sessao:
+    #  O ESP32 só transmite o vídeo. As fotos para a IA são quadros desse mesmo
+    #  vídeo, separados aqui no servidor: o aparelho não faz trabalho dobrado.
+    async def iniciar_captura(self, origem: str, paciente_id: int | None = None,
+                              medico_id: int | None = None, local_lesao: str = "") -> s.Sessao:
         if self._ws_dispositivo is None:
             raise ErroCaptura(503, "O dermatoscópio não está conectado.")
         if self._id_ativa is not None:
             raise ErroCaptura(409, "Já existe uma captura em andamento.")
 
-        total, intervalo = self.config.total_quadros, self.config.intervalo_s
-        sessao = self.repositorio.criar(total, intervalo, origem)
+        sessao = self.repositorio.criar(
+            self.config.total_quadros, self.config.intervalo_s, origem, paciente_id, medico_id, local_lesao
+        )
         self._id_ativa = sessao.id
-        try:
-            await self._ws_dispositivo.send_text(f"CAPTURAR {sessao.id} {total} {int(intervalo * 1000)}")
-        except Exception:
-            self._encerrar_incompleta("A conexão com o dermatoscópio caiu.")
-            raise ErroCaptura(503, "A conexão com o dermatoscópio caiu.") from None
-        self._vigia = self._em_segundo_plano(self._vigiar(sessao.id, total * intervalo + self.config.margem_s))
-        self._avisar_sessao(sessao)
+        self._captura = self._em_segundo_plano(self._capturar(sessao))
+        self.avisar_sessao(sessao)
         return sessao
 
-    async def _vigiar(self, id_sessao: str, prazo: float) -> None:
-        await asyncio.sleep(prazo)
-        if self._id_ativa == id_sessao:
-            sessao = self.repositorio.obter(id_sessao)
-            self._encerrar_incompleta(f"Chegaram {len(sessao.quadros)} de {sessao.total} fotos.")
+    async def _proximo_quadro(self, limite_s: float) -> bytes | None:
+        """O próximo quadro de vídeo que chegar, ou None se o vídeo parar."""
+        espera = asyncio.get_running_loop().create_future()
+        self._esperas.append(espera)
+        try:
+            return await asyncio.wait_for(espera, limite_s)
+        except asyncio.TimeoutError:
+            return None
+        finally:
+            if espera in self._esperas:
+                self._esperas.remove(espera)
+
+    async def _separar_quadro(self) -> tuple[bytes, int, int] | None:
+        """Pega um quadro novo e inteiro do vídeo; pula quadros corrompidos."""
+        relogio = asyncio.get_running_loop()
+        prazo = relogio.time() + self.config.espera_video_s
+        while (restante := prazo - relogio.time()) > 0:
+            jpeg = await self._proximo_quadro(restante)
+            if jpeg is None:
+                return None
+            try:
+                largura, altura = await asyncio.to_thread(_validar_jpeg, jpeg)
+            except Exception:
+                continue
+            return jpeg, largura, altura
+        return None
+
+    async def _capturar(self, sessao: s.Sessao) -> None:
+        relogio = asyncio.get_running_loop()
+        inicio = relogio.time()
+        for indice in range(1, sessao.total + 1):
+            await asyncio.sleep(max(0.0, inicio + indice * sessao.intervalo_s - relogio.time()))
+            separado = await self._separar_quadro()
+            if separado is None:
+                self._encerrar_incompleta(
+                    f"O vídeo parou durante a captura ({len(sessao.quadros)} de {sessao.total} fotos)."
+                )
+                return
+            jpeg, largura, altura = separado
+            info = {"largura": largura, "altura": altura, "bytes": len(jpeg),
+                    "decorrido_ms": round((relogio.time() - inicio) * 1000), "recebida_em": time.time()}
+            self.repositorio.salvar_quadro(sessao, indice, jpeg, info)
+            self.avisar_sessao(sessao)
+
+        self._id_ativa = None
+        self._captura = None
+        self.iniciar_analise(sessao)
 
     def _encerrar_incompleta(self, mensagem: str) -> None:
         sessao = self.repositorio.obter(self._id_ativa)
         self._id_ativa = None
-        if self._vigia is not None and self._vigia is not asyncio.current_task():
-            self._vigia.cancel()
-        self._vigia = None
+        if self._captura is not None and self._captura is not asyncio.current_task():
+            self._captura.cancel()
+        self._captura = None
         sessao.estado, sessao.mensagem = s.INCOMPLETA, mensagem
         self.repositorio.salvar(sessao)
         log.warning("Sessão %s incompleta: %s", sessao.id, mensagem)
-        self._avisar_sessao(sessao)
-
-    async def receber_foto(self, id_sessao: str, indice: int, jpeg: bytes, decorrido_ms: int | None) -> None:
-        sessao = self.repositorio.obter(id_sessao)
-        if sessao is None:
-            raise ErroCaptura(404, "Sessão não encontrada.")
-        if not 1 <= indice <= sessao.total:
-            raise ErroCaptura(400, "Número da foto fora do esperado.")
-        if indice in sessao.quadros:
-            return  # o ESP32 repetiu o envio porque não viu a confirmação
-        try:
-            largura, altura = await asyncio.to_thread(_validar_jpeg, jpeg)
-        except Exception:
-            raise ErroCaptura(422, "A foto chegou corrompida.") from None
-        # A validação cedeu a vez: confere de novo se a captura continua aberta.
-        if sessao.estado != s.CAPTURANDO or self._id_ativa != id_sessao:
-            raise ErroCaptura(409, "Esta captura já foi encerrada.")
-        if indice in sessao.quadros:
-            return
-
-        info = {"largura": largura, "altura": altura, "bytes": len(jpeg),
-                "decorrido_ms": decorrido_ms, "recebida_em": time.time()}
-        self.repositorio.salvar_quadro(sessao, indice, jpeg, info)
-        self._avisar_sessao(sessao)
-
-        if sessao.completa:
-            self._id_ativa = None
-            if self._vigia is not None:
-                self._vigia.cancel()
-                self._vigia = None
-            self.iniciar_analise(sessao)
+        self.avisar_sessao(sessao)
 
     # --------------------------------------------------------------- análise
     def iniciar_analise(self, sessao: s.Sessao) -> None:
         sessao.estado, sessao.mensagem = s.ANALISANDO, ""
         self.repositorio.salvar(sessao)
-        self._avisar_sessao(sessao)
+        self.avisar_sessao(sessao)
         self._em_segundo_plano(self._analisar(sessao))
 
     async def _analisar(self, sessao: s.Sessao) -> None:
@@ -244,7 +294,7 @@ class Central:
         else:
             sessao.estado, sessao.resultado = s.CONCLUIDA, resultado
         self.repositorio.salvar(sessao)
-        self._avisar_sessao(sessao)
+        self.avisar_sessao(sessao)
 
     async def carregar_ia(self) -> None:
         await asyncio.to_thread(self.analise.carregar)
