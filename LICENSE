@@ -19,16 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This license covers the source code (firmware, server, website, tools), the
-3D models and hardware files, and the documentation in this repository.
-
-The AI model weights (servidor/ia/pesos/ and the "pesos-v1" release asset
-model.onnx) were trained on the HAM10000 dataset (Tschandl et al., 2018),
-which is licensed CC BY-NC 4.0. The weights are therefore distributed for
-non-commercial use only, with attribution to HAM10000.
-
-This is an academic prototype. It is not a medical device and does not
-provide a diagnosis.

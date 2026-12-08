@@ -127,6 +127,6 @@ O login de teste é só para a demonstração: não exponha a porta 8000 à inte
 Projeto aberto: qualquer pessoa pode usar, copiar, modificar e redistribuir.
 
 - **Código, firmware, site, modelos 3D e documentação**: [MIT](LICENSE).
-- **Pesos da IA** (`model.onnx` e os JSON de `servidor/ia/pesos/`): treinados com o [HAM10000](https://doi.org/10.1038/sdata.2018.161) (Tschandl et al., 2018), que tem licença CC BY-NC 4.0. Por isso os pesos são só para uso **não comercial**, citando o HAM10000.
+- **Pesos da IA** (`model.onnx` e os JSON de `servidor/ia/pesos/`, ver [LICENCA_PESOS.md](servidor/ia/LICENCA_PESOS.md)): treinados com o [HAM10000](https://doi.org/10.1038/sdata.2018.161) (Tschandl et al., 2018), que tem licença CC BY-NC 4.0. Por isso os pesos são só para uso **não comercial**, citando o HAM10000.
 
 Contribuições e melhorias são bem-vindas por *issues* e *pull requests*.
